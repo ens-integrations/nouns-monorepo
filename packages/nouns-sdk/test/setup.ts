@@ -15,6 +15,16 @@ function normalizeRpcUrl(url: string): string {
     );
 }
 
+// The key order of eth_call params depends on the viem version, so sort the keys to match recordings
+function normalizeRpcBody(body: string): string {
+  const { params, ...request } = JSON.parse(body);
+  const sortKeys = (param: unknown) =>
+    typeof param === 'object' && param !== null
+      ? Object.fromEntries(Object.entries(param).sort())
+      : param;
+  return JSON.stringify({ ...request, params: params?.map(sortKeys) });
+}
+
 export function setupPolly(testName: string) {
   const polly = new Polly(testName, {
     adapters: ['fetch'],
@@ -32,7 +42,7 @@ export function setupPolly(testName: string) {
       method: true,
       url: (url: string) => normalizeRpcUrl(url),
       headers: false,
-      body: true,
+      body: normalizeRpcBody,
       order: false,
     },
   });
